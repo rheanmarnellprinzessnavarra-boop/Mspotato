@@ -1,0 +1,6 @@
+{
+  "name": "Sunlit Desk — Creative Sanctuary",
+  "description": "An interactive, illustrated artist's desk portfolio featuring a 3D poetry anthology, handwritten journals, crochet patterns, and cinema notes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

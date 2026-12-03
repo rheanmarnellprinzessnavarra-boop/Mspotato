@@ -1,0 +1,414 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection health check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Reusable Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAuthor() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'rheanmarnellprinzessnavarra@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.role == 'visitor'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteDesign(data) {
+      return data.keys().hasAll([
+        'siteTitle',
+        'deskSubtitle',
+        'deskWelcomeHeading',
+        'deskWelcomeLead',
+        'themePreset',
+        'bookCoverColor',
+        'accentColor',
+        'showBotanicals',
+        'fontScale',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'siteTitle',
+        'deskSubtitle',
+        'deskWelcomeHeading',
+        'deskWelcomeLead',
+        'themePreset',
+        'bookCoverColor',
+        'accentColor',
+        'showBotanicals',
+        'fontScale',
+        'updatedAt'
+      ])
+      && data.siteTitle is string && data.siteTitle.size() >= 1 && data.siteTitle.size() <= 60
+      && data.deskSubtitle is string && data.deskSubtitle.size() >= 1 && data.deskSubtitle.size() <= 80
+      && data.deskWelcomeHeading is string && data.deskWelcomeHeading.size() >= 1 && data.deskWelcomeHeading.size() <= 100
+      && data.deskWelcomeLead is string && data.deskWelcomeLead.size() >= 1 && data.deskWelcomeLead.size() <= 240
+      && data.themePreset in ['honey-oak', 'moonlit-botanical', 'rosewater-atelier', 'seafoam-cottage']
+      && data.bookCoverColor in ['emerald', 'burgundy', 'midnight', 'terracotta']
+      && data.accentColor is string && data.accentColor.size() == 7 && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+      && data.showBotanicals is bool
+      && data.fontScale in ['cozy', 'classic', 'editorial']
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPoem(data) {
+      return data.keys().hasAll(['title', 'writtenAt', 'motif', 'body', 'authorUid', 'createdAt'])
+        && data.keys().hasOnly(['title', 'writtenAt', 'epigraph', 'motif', 'body', 'authorUid', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.writtenAt is string && data.writtenAt.size() >= 1 && data.writtenAt.size() <= 80
+        && (!('epigraph' in data) || (data.epigraph is string && data.epigraph.size() <= 240))
+        && data.motif in ['botanical', 'celestial', 'coastal', 'hearth']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 8000
+        && data.authorUid is string && data.authorUid == request.auth.uid && data.authorUid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidJournal(data) {
+      return data.keys().hasAll(['title', 'date', 'mood', 'washiColor', 'body', 'authorUid', 'createdAt'])
+        && data.keys().hasOnly(['title', 'date', 'mood', 'washiColor', 'location', 'imageUrl', 'body', 'authorUid', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 60
+        && data.mood in ['Serene', 'Inspired', 'Nostalgic', 'Cozy']
+        && data.washiColor in ['sage', 'ochre', 'rose', 'cobalt', 'lavender']
+        && (!('location' in data) || (data.location is string && data.location.size() <= 80))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 450000))
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 10000
+        && data.authorUid is string && data.authorUid == request.auth.uid && data.authorUid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCrochetPattern(data) {
+      return data.keys().hasAll([
+        'title', 'yarnWeight', 'hookSize', 'difficulty', 'estimatedTime',
+        'paletteColors', 'materials', 'steps', 'authorUid', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'yarnWeight', 'hookSize', 'difficulty', 'estimatedTime',
+        'paletteColors', 'imageUrl', 'materials', 'steps', 'notes', 'authorUid', 'createdAt'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.yarnWeight is string && data.yarnWeight.size() >= 1 && data.yarnWeight.size() <= 80
+      && data.hookSize is string && data.hookSize.size() >= 1 && data.hookSize.size() <= 40
+      && data.difficulty in ['Beginner', 'Intermediate', 'Heirloom']
+      && data.estimatedTime is string && data.estimatedTime.size() >= 1 && data.estimatedTime.size() <= 40
+      && data.paletteColors is list && data.paletteColors.size() >= 1 && data.paletteColors.size() <= 8 && data.paletteColors[0] is string
+      && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 450000))
+      && data.materials is list && data.materials.size() >= 1 && data.materials.size() <= 30 && data.materials[0] is string
+      && data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 60 && data.steps[0] is string
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+      && data.authorUid is string && data.authorUid == request.auth.uid && data.authorUid.size() <= 128
+      && data.createdAt is timestamp;
+    }
+
+    function isValidMovie(data) {
+      return data.keys().hasAll([
+        'title', 'director', 'year', 'genre', 'rating',
+        'accentGradient', 'review', 'authorUid', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'director', 'year', 'genre', 'rating',
+        'posterUrl', 'accentGradient', 'review', 'pairingSnack', 'authorUid', 'createdAt'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.director is string && data.director.size() >= 1 && data.director.size() <= 80
+      && data.year is number && data.year >= 1888 && data.year <= 2100
+      && data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 60
+      && data.rating is number && data.rating >= 1 && data.rating <= 5
+      && (!('posterUrl' in data) || (data.posterUrl is string && data.posterUrl.size() <= 450000))
+      && data.accentGradient is string && data.accentGradient.size() >= 1 && data.accentGradient.size() <= 120
+      && data.review is string && data.review.size() >= 1 && data.review.size() <= 4000
+      && (!('pairingSnack' in data) || (data.pairingSnack is string && data.pairingSnack.size() <= 120))
+      && data.authorUid is string && data.authorUid == request.auth.uid && data.authorUid.size() <= 128
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPrivateThread(data) {
+      return data.keys().hasAll([
+        'visitorUid', 'visitorName', 'lastMessagePreview', 'lastSenderUid', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'visitorUid', 'visitorName', 'visitorPhoto', 'lastMessagePreview', 'lastSenderUid', 'createdAt', 'updatedAt'
+      ])
+      && data.visitorUid is string && data.visitorUid.size() >= 1 && data.visitorUid.size() <= 128
+      && data.visitorName is string && data.visitorName.size() >= 1 && data.visitorName.size() <= 80
+      && (!('visitorPhoto' in data) || (data.visitorPhoto is string && data.visitorPhoto.size() <= 500))
+      && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200
+      && data.lastSenderUid is string && data.lastSenderUid.size() >= 1 && data.lastSenderUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateMessage(data) {
+      return data.keys().hasAll([
+        'threadVisitorUid', 'senderUid', 'senderName', 'senderRole', 'text', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'threadVisitorUid', 'senderUid', 'senderName', 'senderRole', 'text', 'createdAt'
+      ])
+      && data.threadVisitorUid is string && data.threadVisitorUid.size() >= 1 && data.threadVisitorUid.size() <= 128
+      && data.senderUid is string && data.senderUid == request.auth.uid && data.senderUid.size() <= 128
+      && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+      && (data.senderRole == 'visitor' || (data.senderRole == 'author' && isAuthor()))
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+      && data.createdAt is timestamp;
+    }
+
+    function isValidChatbox(data) {
+      return data.keys().hasAll([
+        'title', 'description', 'themeColor', 'creatorUid', 'creatorName',
+        'isPublic', 'lastMessagePreview', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'description', 'themeColor', 'creatorUid', 'creatorName',
+        'isPublic', 'lastMessagePreview', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+      && data.description is string && data.description.size() <= 240
+      && data.themeColor in ['emerald', 'ochre', 'rose', 'cobalt']
+      && data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80
+      && data.isPublic == true
+      && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidChatboxMessage(data) {
+      return data.keys().hasAll([
+        'chatboxId', 'senderUid', 'senderName', 'senderRole', 'text', 'isPublic', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'chatboxId', 'senderUid', 'senderName', 'senderPhoto', 'senderRole', 'text', 'isPublic', 'createdAt'
+      ])
+      && data.chatboxId is string && data.chatboxId.size() >= 1 && data.chatboxId.size() <= 128
+      && data.senderUid is string && data.senderUid == request.auth.uid && data.senderUid.size() <= 128
+      && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+      && (!('senderPhoto' in data) || (data.senderPhoto is string && data.senderPhoto.size() <= 500))
+      && (data.senderRole == 'visitor' || (data.senderRole == 'author' && isAuthor()))
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+      && data.isPublic == true
+      && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAuthor());
+      allow list: if isAuthor();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+      allow delete: if isAuthor();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /siteConfig/{configId} {
+      allow get, list: if configId == 'design' || isAuthor();
+      allow create: if isAuthor()
+        && isValidId(configId)
+        && isValidSiteDesign(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAuthor()
+        && isValidId(configId)
+        && isValidSiteDesign(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAuthor() && isValidId(configId);
+    }
+
+    match /poems/{poemId} {
+      allow get: if isValidId(poemId);
+      allow list: if true;
+      allow create: if isAuthor()
+        && isValidId(poemId)
+        && isValidPoem(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAuthor()
+        && isValidId(poemId)
+        && isValidPoem(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAuthor() && isValidId(poemId);
+    }
+
+    match /journals/{journalId} {
+      allow get: if isValidId(journalId);
+      allow list: if true;
+      allow create: if isAuthor()
+        && isValidId(journalId)
+        && isValidJournal(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAuthor()
+        && isValidId(journalId)
+        && isValidJournal(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAuthor() && isValidId(journalId);
+    }
+
+    match /crochetPatterns/{patternId} {
+      allow get: if isValidId(patternId);
+      allow list: if true;
+      allow create: if isAuthor()
+        && isValidId(patternId)
+        && isValidCrochetPattern(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAuthor()
+        && isValidId(patternId)
+        && isValidCrochetPattern(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAuthor() && isValidId(patternId);
+    }
+
+    match /movies/{movieId} {
+      allow get: if isValidId(movieId);
+      allow list: if true;
+      allow create: if isAuthor()
+        && isValidId(movieId)
+        && isValidMovie(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAuthor()
+        && isValidId(movieId)
+        && isValidMovie(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAuthor() && isValidId(movieId);
+    }
+
+    // Private direct messages between each visitor and the author
+    match /privateThreads/{threadId} {
+      allow get: if isSignedIn() && isValidId(threadId) && (isAuthor() || threadId == request.auth.uid);
+      allow list: if isSignedIn() && (isAuthor() || existing().visitorUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(threadId)
+        && isValidPrivateThread(incoming())
+        && threadId == request.auth.uid
+        && incoming().visitorUid == request.auth.uid
+        && incoming().lastSenderUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(threadId)
+        && isValidPrivateThread(incoming())
+        && (isAuthor() || existing().visitorUid == request.auth.uid)
+        && incoming().visitorUid == existing().visitorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastSenderUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'visitorName', 'visitorPhoto', 'lastMessagePreview', 'lastSenderUid', 'updatedAt'
+        ]);
+      allow delete: if isAuthor() && isValidId(threadId);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(threadId) && isValidId(messageId) && (isAuthor() || threadId == request.auth.uid);
+        allow list: if isSignedIn() && (isAuthor() || existing().threadVisitorUid == request.auth.uid);
+        allow create: if isVerifiedUser()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && isValidPrivateMessage(incoming())
+          && (isAuthor() || threadId == request.auth.uid)
+          && incoming().threadVisitorUid == threadId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/privateThreads/$(threadId));
+        allow update: if false;
+        allow delete: if isAuthor() && isValidId(threadId) && isValidId(messageId);
+      }
+    }
+
+    // Custom Chatboxes created by the author or any signed-in visitor
+    match /chatboxes/{chatboxId} {
+      allow get: if isValidId(chatboxId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isVerifiedUser()
+        && isValidId(chatboxId)
+        && isValidChatbox(incoming())
+        && incoming().creatorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(chatboxId)
+        && isValidChatbox(incoming())
+        && incoming().creatorUid == existing().creatorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Any signed-in member posting a message updates lastMessagePreview & updatedAt
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'updatedAt']) ||
+          // Creator or author can rename or update description/themeColor
+          ((isAuthor() || existing().creatorUid == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'themeColor', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(chatboxId) && (isAuthor() || existing().creatorUid == request.auth.uid);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(chatboxId) && isValidId(messageId) && existing().isPublic == true;
+        allow list: if isSignedIn() && existing().isPublic == true;
+        allow create: if isVerifiedUser()
+          && isValidId(chatboxId)
+          && isValidId(messageId)
+          && isValidChatboxMessage(incoming())
+          && incoming().chatboxId == chatboxId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/chatboxes/$(chatboxId));
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(chatboxId)
+          && isValidId(messageId)
+          && (isAuthor() || existing().senderUid == request.auth.uid);
+      }
+    }
+  }
+}

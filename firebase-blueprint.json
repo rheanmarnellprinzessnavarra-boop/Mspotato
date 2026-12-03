@@ -1,0 +1,281 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public display profile for signed-in visitors and author without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["visitor"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "SiteDesign": {
+      "title": "SiteDesign",
+      "description": "Author-editable visual design and theme configuration for the artist desk.",
+      "type": "object",
+      "properties": {
+        "siteTitle": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "deskSubtitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "deskWelcomeHeading": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "deskWelcomeLead": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "themePreset": {
+          "type": "string",
+          "enum": ["honey-oak", "moonlit-botanical", "rosewater-atelier", "seafoam-cottage"]
+        },
+        "bookCoverColor": {
+          "type": "string",
+          "enum": ["emerald", "burgundy", "midnight", "terracotta"]
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "showBotanicals": { "type": "boolean" },
+        "fontScale": {
+          "type": "string",
+          "enum": ["cozy", "classic", "editorial"]
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "siteTitle",
+        "deskSubtitle",
+        "deskWelcomeHeading",
+        "deskWelcomeLead",
+        "themePreset",
+        "bookCoverColor",
+        "accentColor",
+        "showBotanicals",
+        "fontScale",
+        "updatedAt"
+      ]
+    },
+    "PoemEntry": {
+      "title": "PoemEntry",
+      "description": "Poetry anthology verse published by the author.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "writtenAt": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "epigraph": { "type": "string", "maxLength": 240 },
+        "motif": { "type": "string", "enum": ["botanical", "celestial", "coastal", "hearth"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "writtenAt", "motif", "body", "authorUid", "createdAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Field journal entry published by the author.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "mood": { "type": "string", "enum": ["Serene", "Inspired", "Nostalgic", "Cozy"] },
+        "washiColor": { "type": "string", "enum": ["sage", "ochre", "rose", "cobalt", "lavender"] },
+        "location": { "type": "string", "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 450000 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 10000 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date", "mood", "washiColor", "body", "authorUid", "createdAt"]
+    },
+    "CrochetPattern": {
+      "title": "CrochetPattern",
+      "description": "Crochet craft pattern published by the author.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "yarnWeight": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "hookSize": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Heirloom"] },
+        "estimatedTime": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "paletteColors": { "type": "array" },
+        "imageUrl": { "type": "string", "maxLength": 450000 },
+        "materials": { "type": "array" },
+        "steps": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "yarnWeight",
+        "hookSize",
+        "difficulty",
+        "estimatedTime",
+        "paletteColors",
+        "materials",
+        "steps",
+        "authorUid",
+        "createdAt"
+      ]
+    },
+    "MovieRecommendation": {
+      "title": "MovieRecommendation",
+      "description": "Cinema note published by the author.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "director": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "year": { "type": "number" },
+        "genre": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "posterUrl": { "type": "string", "maxLength": 450000 },
+        "accentGradient": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "review": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "pairingSnack": { "type": "string", "maxLength": 120 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "director",
+        "year",
+        "genre",
+        "rating",
+        "accentGradient",
+        "review",
+        "authorUid",
+        "createdAt"
+      ]
+    },
+    "PrivateThread": {
+      "title": "PrivateThread",
+      "description": "Private direct-message letter thread between a visitor and the author.",
+      "type": "object",
+      "properties": {
+        "visitorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "visitorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "visitorPhoto": { "type": "string", "maxLength": 500 },
+        "lastMessagePreview": { "type": "string", "maxLength": 200 },
+        "lastSenderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "visitorUid",
+        "visitorName",
+        "lastMessagePreview",
+        "lastSenderUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateMessage": {
+      "title": "PrivateMessage",
+      "description": "Individual message inside a private thread between visitor and author.",
+      "type": "object",
+      "properties": {
+        "threadVisitorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderRole": { "type": "string", "enum": ["author", "visitor"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadVisitorUid", "senderUid", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "Chatbox": {
+      "title": "Chatbox",
+      "description": "Community chatbox created by the author or any signed-in visitor.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "themeColor": { "type": "string", "enum": ["emerald", "ochre", "rose", "cobalt"] },
+        "creatorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isPublic": { "type": "boolean" },
+        "lastMessagePreview": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "themeColor",
+        "creatorUid",
+        "creatorName",
+        "isPublic",
+        "lastMessagePreview",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatboxMessage": {
+      "title": "ChatboxMessage",
+      "description": "Message posted inside a custom chatbox.",
+      "type": "object",
+      "properties": {
+        "chatboxId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderPhoto": { "type": "string", "maxLength": 500 },
+        "senderRole": { "type": "string", "enum": ["author", "visitor"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "chatboxId",
+        "senderUid",
+        "senderName",
+        "senderRole",
+        "text",
+        "isPublic",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe user profile documents."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteDesign" },
+      "description": "Website visual design and theme settings editable only by the author."
+    },
+    "/poems/{poemId}": {
+      "schema": { "$ref": "#/entities/PoemEntry" },
+      "description": "Published poetry entries."
+    },
+    "/journals/{journalId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Published field journal entries."
+    },
+    "/crochetPatterns/{patternId}": {
+      "schema": { "$ref": "#/entities/CrochetPattern" },
+      "description": "Published crochet patterns."
+    },
+    "/movies/{movieId}": {
+      "schema": { "$ref": "#/entities/MovieRecommendation" },
+      "description": "Published movie recommendations."
+    },
+    "/privateThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/PrivateThread" },
+      "description": "Private direct-message threads keyed by visitor UID."
+    },
+    "/privateThreads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/PrivateMessage" },
+      "description": "Messages inside a private visitor-to-author thread."
+    },
+    "/chatboxes/{chatboxId}": {
+      "schema": { "$ref": "#/entities/Chatbox" },
+      "description": "Community chatboxes created by the author or visitors."
+    },
+    "/chatboxes/{chatboxId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatboxMessage" },
+      "description": "Real-time messages within a chatbox."
+    }
+  }
+}
